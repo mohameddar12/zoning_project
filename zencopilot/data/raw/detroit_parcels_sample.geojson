@@ -1,0 +1,100 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "PARCELNO": "02-22-280-001",
+        "ADDRESS": "123 Woodward Ave",
+        "ZONING": "B4",
+        "OWNER": "Sample Owner LLC"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-83.045000, 42.331500],
+          [-83.044800, 42.331500],
+          [-83.044800, 42.331700],
+          [-83.045000, 42.331700],
+          [-83.045000, 42.331500]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "PARCELNO": "02-22-280-002",
+        "ADDRESS": "125 Woodward Ave",
+        "ZONING": "B4",
+        "OWNER": "Detroit Properties Inc"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-83.044800, 42.331500],
+          [-83.044600, 42.331500],
+          [-83.044600, 42.331700],
+          [-83.044800, 42.331700],
+          [-83.044800, 42.331500]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "PARCELNO": "18-05-155-010",
+        "ADDRESS": "456 Michigan Ave",
+        "ZONING": "R2",
+        "OWNER": "Residential Trust"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-83.047000, 42.332000],
+          [-83.046800, 42.332000],
+          [-83.046800, 42.332300],
+          [-83.047000, 42.332300],
+          [-83.047000, 42.332000]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "PARCELNO": "18-05-155-011",
+        "ADDRESS": "458 Michigan Ave",
+        "ZONING": "R2",
+        "OWNER": "Smith Family"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-83.046800, 42.332000],
+          [-83.046600, 42.332000],
+          [-83.046600, 42.332300],
+          [-83.046800, 42.332300],
+          [-83.046800, 42.332000]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "PARCELNO": "23-14-100-005",
+        "ADDRESS": "789 Grand River Ave",
+        "ZONING": "B2",
+        "OWNER": "Mixed Use Development Co"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-83.050000, 42.335000],
+          [-83.049700, 42.335000],
+          [-83.049700, 42.335400],
+          [-83.050000, 42.335400],
+          [-83.050000, 42.335000]
+        ]]
+      }
+    }
+  ]
+}

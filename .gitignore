@@ -1,0 +1,146 @@
+# =============================================================================
+# Zoning Envelope Copilot - .gitignore
+# =============================================================================
+# Key exclusions:
+#   - Large GIS data files (shapefiles, geojson) in data/raw/
+#   - Virtual environment (venv/)
+#   - Environment variables (.env)
+#   - Generated PDFs and reports
+#   - Old reference project (zoning_old_project/)
+#
+# What IS tracked:
+#   - Source code (*.py, *.rb)
+#   - Small seed data (data/seeds/*.csv)
+#   - Database migrations (db/migrations/*.sql)
+#   - Documentation (*.md)
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env*.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# BUT keep migration files
+!zencopilot/db/migrations/*.sql
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Testing
+.coverage
+.pytest_cache/
+htmlcov/
+coverage/
+
+# Node.js (for old project)
+node_modules/
+/.pnp
+.pnp.js
+/.next/
+/out/
+*.tsbuildinfo
+
+# Large data files
+*.tif
+*.TIF
+imagery/
+patches/
+visualizations/
+
+# GIS/Geospatial data files (large binary files)
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.qpj
+*.sbn
+*.sbx
+*.shp.xml
+*.geojson
+*.zip
+*.tar.gz
+
+# BUT keep small sample/seed data
+!zencopilot/data/seeds/*.csv
+!zencopilot/data/raw/detroit_parcels_sample.geojson
+
+# Keep documentation files
+!*.md
+
+# Generated output files (keep directory structure but ignore contents)
+# Comment out if you want to track these
+zencopilot/output/*.pdf
+validation_output/*.pdf
+
+# Temporary files
+*.tmp
+*.bak
+.cache/
+
+# Test/scratch files
+geoextactor.py
+test_*.py
+scratch*.py
+debug*.py
+
+# SketchUp plugin packaging
+zencopilot/sketchup_plugin/*.rbz
+
+# Old project reference (not actively maintained)
+zoning_old_project/
+

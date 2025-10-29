@@ -1,0 +1,20 @@
+# Core FastAPI & Web Framework
+fastapi
+uvicorn[standard]
+
+# Database & ORM
+sqlalchemy
+psycopg2-binary
+geoalchemy2
+
+# Geospatial Libraries
+shapely
+geopandas
+
+# Data Models & Config
+pydantic[dotenv]
+python-dotenv
+
+# PDF Generation
+weasyprint
+

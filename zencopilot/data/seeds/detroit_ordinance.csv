@@ -1,0 +1,10 @@
+code,name,description,category,max_height_ft,max_stories,max_far,setback_front_ft,setback_rear_ft,setback_side_ft,min_lot_area_sqft,max_lot_coverage_pct
+110,Single-Family Residential,Single-family detached homes,Residential,35,2.5,0.5,20,30,5,5000,35
+120,Low-Density Residential,Single-family and low-density multi-family,Residential,35,2.5,0.6,15,25,5,4000,40
+130,Low-Medium Density Residential,Duplexes and small multi-family,Residential,40,3,0.8,15,20,5,3000,45
+220,Medium-Low Density Residential,Row houses and townhomes,Residential,45,3.5,1.0,10,20,0,2500,50
+240,Medium Density Residential,Mid-rise multi-family,Residential,60,5,1.5,10,15,0,2000,55
+250,High Density Residential,High-rise residential,Residential,120,10,3.0,10,10,0,1000,65
+340,General Commercial,Mixed-use commercial and residential,Commercial,60,5,2.0,0,0,0,0,70
+420,High-Rise District,Downtown high-rise mixed-use,Commercial,300,25,10.0,0,0,0,0,80
+

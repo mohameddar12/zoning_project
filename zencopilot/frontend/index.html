@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zoning Copilot - Detroit Beta</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        #map {
+            height: 600px;
+            width: 100%;
+            border-radius: 0.5rem;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .parcel-layer {
+            fill: #3b82f6;
+            fill-opacity: 0.3;
+            stroke: #1e40af;
+            stroke-width: 2;
+        }
+        
+        .envelope-layer {
+            fill: #10b981;
+            fill-opacity: 0.4;
+            stroke: #059669;
+            stroke-width: 3;
+            stroke-dasharray: 5, 5;
+        }
+        
+        /* Autocomplete dropdown styles */
+        #suggestionsDropdown {
+            max-height: 300px;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .suggestion-item {
+            transition: background-color 0.15s ease;
+        }
+        
+        .suggestion-item:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .suggestion-loading {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Zoning Copilot</h1>
+                    <p class="text-sm text-gray-500">Detroit Beta • Visual Envelope Debugger</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        🚀 Beta
+                    </span>
+                    <button onclick="showApiKeyModal()" class="text-sm text-gray-600 hover:text-gray-900">
+                        API Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Search Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2 relative">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Parcel ID or Address
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="searchInput"
+                            placeholder="e.g., 02000184. or 712 Cass Ave, Detroit"
+                            class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            onkeypress="if(event.key === 'Enter') searchParcel()"
+                            oninput="handleSearchInput()"
+                            onfocus="handleSearchFocus()"
+                        >
+                        <!-- Loading spinner -->
+                        <div id="searchSpinner" class="hidden absolute right-3 top-3">
+                            <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <!-- Suggestions Dropdown -->
+                    <div id="suggestionsDropdown" class="hidden absolute z-50 w-full bg-white border border-gray-300 rounded-md mt-1">
+                        <div id="suggestionsList"></div>
+                    </div>
+                </div>
+                <div class="flex items-end">
+                    <button 
+                        onclick="searchParcel()"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-md transition duration-150"
+                    >
+                        Calculate Envelope
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Quick Examples -->
+            <div class="mt-4 flex flex-wrap gap-2">
+                <span class="text-sm text-gray-600">Quick examples:</span>
+                <button onclick="loadExample('02000184.')" class="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                    712 Cass (High-Rise)
+                </button>
+                <button onclick="loadExample('18007150.')" class="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                    1573 Livernois (Residential)
+                </button>
+                <button onclick="loadExample('16000253-7')" class="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                    5803 W Fort (Commercial)
+                </button>
+            </div>
+        </div>
+
+        <!-- Map & Results Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Map (2/3 width) -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-gray-900">Map View</h2>
+                        <div class="flex space-x-2">
+                            <div class="flex items-center space-x-1">
+                                <div class="w-4 h-4 bg-blue-500 opacity-30 border-2 border-blue-700 rounded"></div>
+                                <span class="text-xs text-gray-600">Parcel</span>
+                            </div>
+                            <div class="flex items-center space-x-1">
+                                <div class="w-4 h-4 bg-green-500 opacity-40 border-2 border-green-700 rounded border-dashed"></div>
+                                <span class="text-xs text-gray-600">Buildable</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="map"></div>
+                </div>
+            </div>
+
+            <!-- Results Panel (1/3 width) -->
+            <div class="space-y-6">
+                <!-- Property Info -->
+                <div id="propertyCard" class="bg-white rounded-lg shadow-md p-6 hidden">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Property Information</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-wide">Address</p>
+                            <p id="propAddress" class="text-sm font-medium text-gray-900"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-wide">Parcel ID</p>
+                            <p id="propParcelId" class="text-sm font-medium text-gray-900"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-wide">Zoning</p>
+                            <p id="propZoning" class="text-sm font-medium text-gray-900"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 pt-2 border-t">
+                            <div>
+                                <p class="text-xs text-gray-500">Lot Size</p>
+                                <p id="propLotSize" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Floor Area</p>
+                                <p id="propFloorArea" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Envelope Metrics -->
+                <div id="metricsCard" class="bg-white rounded-lg shadow-md p-6 hidden">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Buildable Envelope</h3>
+                    <div class="space-y-4">
+                        <div class="metric-card">
+                            <p class="text-xs opacity-90 mb-1">Buildable Area</p>
+                            <p id="metricBuildable" class="text-2xl font-bold"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-xs text-gray-600">Max Height</p>
+                                <p id="metricHeight" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-xs text-gray-600">Max Stories</p>
+                                <p id="metricStories" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-xs text-gray-600">FAR</p>
+                                <p id="metricFAR" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-xs text-gray-600">Coverage</p>
+                                <p id="metricCoverage" class="text-lg font-semibold text-gray-900"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Setbacks -->
+                <div id="setbacksCard" class="bg-white rounded-lg shadow-md p-6 hidden">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Setback Requirements</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-600">Front</span>
+                            <span id="setbackFront" class="text-sm font-medium text-gray-900"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-600">Rear</span>
+                            <span id="setbackRear" class="text-sm font-medium text-gray-900"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-600">Side</span>
+                            <span id="setbackSide" class="text-sm font-medium text-gray-900"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div id="actionsCard" class="hidden">
+                    <button 
+                        onclick="downloadPDF()"
+                        class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transition duration-150"
+                    >
+                        📄 Download PDF Report ($399)
+                    </button>
+                </div>
+
+                <!-- Warnings -->
+                <div id="warningsCard" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 hidden">
+                    <h4 class="text-sm font-semibold text-yellow-900 mb-2">⚠️ Warnings</h4>
+                    <ul id="warningsList" class="text-sm text-yellow-800 space-y-1"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white rounded-lg p-8 flex flex-col items-center">
+                <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mb-4"></div>
+                <p class="text-gray-700 font-medium">Calculating envelope...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Configuration
+        const API_URL = 'http://localhost:8000';
+        const MAPBOX_TOKEN = 'pk.eyJ1IjoibWRhcndpY2hlIiwiYSI6ImNtOGNkeHMwNjFxcDQyanE1c3dzNjM2OTYifQ.M5XYRMVhKgQS8_jXQTncrw';
+        
+        let map;
+        let parcelLayer;
+        let envelopeLayer;
+        let currentData = null;
+        let suggestions = [];
+        let debounceTimeout = null;
+        let isLoadingSuggestions = false;
+
+        // Initialize map
+        function initMap() {
+            // Center on Detroit
+            map = L.map('map').setView([42.3314, -83.0458], 12);
+            
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        // Debounced search input handler
+        function handleSearchInput() {
+            const input = document.getElementById('searchInput').value.trim();
+            
+            // Don't clear coordinates if we're in the middle of selecting a suggestion
+            if (!window.isSelectingSuggestion) {
+                // Clear selected coordinates when user types something new
+                window.selectedCoordinates = null;
+            }
+            
+            // Clear existing timeout
+            if (debounceTimeout) {
+                clearTimeout(debounceTimeout);
+            }
+            
+            // If input is too short or looks like a parcel ID, don't fetch suggestions
+            // Parcel IDs are only digits/periods/dashes
+            if (input.length < 3 || /^[\d\-\.]+$/.test(input)) {
+                hideSuggestions();
+                return;
+            }
+            
+            // Show loading spinner
+            document.getElementById('searchSpinner').classList.remove('hidden');
+            
+            // Debounce the API call
+            debounceTimeout = setTimeout(() => {
+                fetchAddressSuggestions(input);
+            }, 300);
+        }
+
+        // Fetch address suggestions from Mapbox
+        async function fetchAddressSuggestions(query) {
+            isLoadingSuggestions = true;
+            
+            try {
+                const response = await fetch(
+                    `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?` +
+                    `access_token=${MAPBOX_TOKEN}&` +
+                    `autocomplete=true&` +
+                    `limit=5&` +
+                    `types=address,place,locality,neighborhood&` +
+                    `proximity=-83.0458,42.3314&` + // Bias towards Detroit
+                    `bbox=-83.5,42.0,-82.7,42.6` // Limit to Detroit metro area
+                );
+                
+                const data = await response.json();
+                
+                if (data.features && data.features.length > 0) {
+                    suggestions = data.features.map(feature => ({
+                        id: feature.id,
+                        place_name: feature.place_name,
+                        address: feature.text,
+                        context: feature.context,
+                        center: feature.center // [lng, lat]
+                    }));
+                    displaySuggestions();
+                } else {
+                    hideSuggestions();
+                }
+            } catch (error) {
+                console.error('Error fetching suggestions:', error);
+                hideSuggestions();
+            } finally {
+                isLoadingSuggestions = false;
+                document.getElementById('searchSpinner').classList.add('hidden');
+            }
+        }
+
+        // Display suggestions dropdown
+        function displaySuggestions() {
+            const dropdown = document.getElementById('suggestionsDropdown');
+            const listContainer = document.getElementById('suggestionsList');
+            
+            if (suggestions.length === 0) {
+                hideSuggestions();
+                return;
+            }
+            
+            listContainer.innerHTML = suggestions.map((suggestion, index) => `
+                <div class="suggestion-item px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0"
+                     onclick="selectSuggestion(${index})"
+                     onmouseover="this.style.backgroundColor='#f3f4f6'"
+                     onmouseout="this.style.backgroundColor='white'">
+                    <div class="font-medium text-gray-900">${suggestion.address}</div>
+                    <div class="text-sm text-gray-500">${suggestion.place_name}</div>
+                </div>
+            `).join('');
+            
+            dropdown.classList.remove('hidden');
+        }
+
+        // Hide suggestions dropdown
+        function hideSuggestions() {
+            document.getElementById('suggestionsDropdown').classList.add('hidden');
+            suggestions = [];
+        }
+
+        // Handle search input focus
+        function handleSearchFocus() {
+            if (suggestions.length > 0) {
+                document.getElementById('suggestionsDropdown').classList.remove('hidden');
+            }
+        }
+
+        // Select a suggestion
+        function selectSuggestion(index) {
+            const suggestion = suggestions[index];
+            const searchInput = document.getElementById('searchInput');
+            
+            // Set a flag to prevent handleSearchInput from clearing coordinates
+            window.isSelectingSuggestion = true;
+            
+            // Update input value
+            searchInput.value = suggestion.place_name;
+            hideSuggestions();
+            
+            // Store the coordinates for later use
+            window.selectedCoordinates = {
+                lat: suggestion.center[1],
+                lng: suggestion.center[0],
+                address: suggestion.place_name
+            };
+            
+            // Clear the flag after a short delay
+            setTimeout(() => {
+                window.isSelectingSuggestion = false;
+            }, 100);
+            
+            // Optionally pan map to the selected location
+            if (map) {
+                map.setView([suggestion.center[1], suggestion.center[0]], 16);
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const searchInput = document.getElementById('searchInput');
+            const dropdown = document.getElementById('suggestionsDropdown');
+            
+            if (!searchInput.contains(event.target) && !dropdown.contains(event.target)) {
+                hideSuggestions();
+            }
+        });
+
+        // Search for parcel
+        async function searchParcel() {
+            const input = document.getElementById('searchInput').value.trim();
+            
+            if (!input) {
+                alert('Please enter a parcel ID or address');
+                return;
+            }
+            
+            showLoading(true);
+            hideSuggestions();
+            
+            try {
+                // Decide which search method to use
+                // Parcel IDs are typically: digits followed by optional period/dash and more digits (e.g., "02000184." or "16000253-7")
+                // NOT addresses that happen to start with numbers (e.g., "712 Cass Avenue")
+                const isParcelId = /^[\d\-\.]+$/.test(input); // Only digits, periods, and dashes
+                const hasCoordinates = window.selectedCoordinates && window.selectedCoordinates.address;
+                
+                if (isParcelId) {
+                    // Search by parcel ID
+                    console.log('Searching by parcel ID:', input);
+                    const response = await fetch(`${API_URL}/envelope/calculate`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ parcel_id: input })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        displayResults(data);
+                    } else {
+                        const error = await response.json();
+                        let errorMsg = error.detail || 'Parcel not found';
+                        
+                        if (errorMsg.includes('not found')) {
+                            errorMsg += '\n\nTip: Make sure to include the trailing period for parcel IDs (e.g., "02000184.")';
+                        }
+                        
+                        alert(`Error: ${errorMsg}`);
+                    }
+                } else if (hasCoordinates) {
+                    // Search by coordinates from autocomplete selection
+                    console.log('Searching by coordinates:', window.selectedCoordinates);
+                    const response = await fetch(`${API_URL}/envelope/calculate-by-coordinates`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            lat: window.selectedCoordinates.lat,
+                            lng: window.selectedCoordinates.lng,
+                            address: window.selectedCoordinates.address
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        // Don't clear coordinates - keep them so repeat searches work
+                        displayResults(data);
+                    } else {
+                        const error = await response.json();
+                        alert(`Error: ${error.detail || 'No parcel found at this address'}`);
+                    }
+                } else {
+                    // Last resort: try as parcel ID
+                    console.log('Trying as parcel ID (fallback):', input);
+                    const response = await fetch(`${API_URL}/envelope/calculate`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ parcel_id: input })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        displayResults(data);
+                    } else {
+                        const error = await response.json();
+                        alert(`Error: ${error.detail || 'Parcel not found'}\n\nPlease select an address from the autocomplete suggestions or use a parcel ID.`);
+                    }
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                alert(`Error: ${error.message}. Make sure the API is running on localhost:8000`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            currentData = data;
+            
+            // Clear previous layers
+            if (parcelLayer) map.removeLayer(parcelLayer);
+            if (envelopeLayer) map.removeLayer(envelopeLayer);
+            
+            // Show cards
+            document.getElementById('propertyCard').classList.remove('hidden');
+            document.getElementById('metricsCard').classList.remove('hidden');
+            document.getElementById('setbacksCard').classList.remove('hidden');
+            document.getElementById('actionsCard').classList.remove('hidden');
+            
+            // Property info
+            document.getElementById('propAddress').textContent = data.address || 'N/A';
+            document.getElementById('propParcelId').textContent = data.parcel_id;
+            document.getElementById('propZoning').textContent = `${data.zoning_code} - ${data.zoning_name}`;
+            document.getElementById('propLotSize').textContent = formatNumber(data.metrics.parcel_area_sqft) + ' sqft';
+            document.getElementById('propFloorArea').textContent = 'N/A'; // Add this if available
+            
+            // Metrics
+            document.getElementById('metricBuildable').textContent = formatNumber(data.metrics.buildable_area_sqft) + ' sqft';
+            document.getElementById('metricHeight').textContent = data.metrics.max_height_ft + ' ft';
+            document.getElementById('metricStories').textContent = data.metrics.max_stories + ' floors';
+            document.getElementById('metricFAR').textContent = data.metrics.actual_far.toFixed(2);
+            document.getElementById('metricCoverage').textContent = data.metrics.lot_coverage_pct.toFixed(1) + '%';
+            
+            // Setbacks
+            document.getElementById('setbackFront').textContent = data.setbacks_applied.front + ' ft';
+            document.getElementById('setbackRear').textContent = data.setbacks_applied.rear + ' ft';
+            document.getElementById('setbackSide').textContent = data.setbacks_applied.side + ' ft';
+            
+            // Warnings
+            if (data.warnings && data.warnings.length > 0) {
+                document.getElementById('warningsCard').classList.remove('hidden');
+                const warningsList = document.getElementById('warningsList');
+                warningsList.innerHTML = data.warnings.map(w => `<li>• ${w}</li>`).join('');
+            } else {
+                document.getElementById('warningsCard').classList.add('hidden');
+            }
+            
+            // Add envelope to map if geometry exists
+            if (data.envelope_geometry) {
+                // Convert GeoJSON to Leaflet format
+                envelopeLayer = L.geoJSON(data.envelope_geometry, {
+                    style: {
+                        fillColor: '#10b981',
+                        fillOpacity: 0.4,
+                        color: '#059669',
+                        weight: 3,
+                        dashArray: '5, 5'
+                    }
+                }).addTo(map);
+                
+                // Zoom to envelope
+                map.fitBounds(envelopeLayer.getBounds(), { padding: [50, 50] });
+            }
+        }
+
+        // Download PDF
+        async function downloadPDF() {
+            if (!currentData) {
+                alert('Please calculate an envelope first');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                const response = await fetch(`${API_URL}/reports/envelope-pdf`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ parcel_id: currentData.parcel_id })
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `envelope_report_${currentData.parcel_id}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    alert('Error generating PDF');
+                }
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Load example
+        function loadExample(parcelId) {
+            // Clear any selected coordinates
+            window.selectedCoordinates = null;
+            document.getElementById('searchInput').value = parcelId;
+            searchParcel();
+        }
+
+        // Utilities
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+        }
+
+        function formatNumber(num) {
+            return Math.round(num).toLocaleString();
+        }
+
+        function showApiKeyModal() {
+            alert('API Key management coming soon!');
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+        });
+    </script>
+</body>
+</html>
+
